@@ -24,7 +24,7 @@ public class Searcher {
      *
      * @param keyword to search
      * @param invertedIndexFileName the file where the search is performed.
-     * @return the list of urls
+     * @return the list of urls o
      */
     public List<String> search(String keyword, String invertedIndexFileName)  {
         long startTime = System.currentTimeMillis();
@@ -45,6 +45,7 @@ public class Searcher {
                         String wholePath = "https://api.interactions.ics.unisg.ch/hypermedia-environment" + row[x];
                         urls.add(wholePath);
                     }
+
 
                 }
             }

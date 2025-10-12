@@ -47,7 +47,7 @@ public class SimpleCrawler extends Crawler {
      * @param startUrl the url where the crawling operation starts
      * @param lines stores the lines to print on the index file
      * @param visited stores the urls that the program has already visited
-     * @return the set of lines to print on the index file
+     * @return the set of lines to print on the index file o
      */
     public Set<String[]> explore(String startUrl, Set<String[]> lines, Set<String> visited){
         //TODO: complete the exploration program. Note: This function is recursive. It updates the set of lines. The visited set should also be updated. It uses the getInfo method of the Crawler class.

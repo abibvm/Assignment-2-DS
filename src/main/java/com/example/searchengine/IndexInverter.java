@@ -43,7 +43,7 @@ public class IndexInverter {
 
                 lines.add(row);
             }
-            //TODO: define lines to contain the lines that should be printed to inverted_index.csv
+            //TODO: define lines to contain the lines that should be printed to inverted_index.csv o
             CSVWriter writer = new CSVWriter(f,',', CSVWriter.NO_QUOTE_CHARACTER,' ',"\r\n");
             for (String[] line : lines) {
                 writer.writeNext(line);
