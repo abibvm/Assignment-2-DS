@@ -20,6 +20,29 @@ public class IndexInverter {
             List<String[]> csvLines = csvReader.readAll();
             Set<String[]> lines = new HashSet<>();
             FileWriter f = new FileWriter(invertedIndexFileName);
+            Map<String,List<String>> inverted = new HashMap<>();
+            for(String[] row : csvLines){
+                String url = row[0].trim();
+                List<String> words = Arrays.asList(row).subList(1, 4);
+                for(String word: words){
+                    if(!inverted.containsKey(word)){
+                        inverted.put(word, new ArrayList<>());
+                    }
+                    inverted.get(word).add(url);
+                }
+            }
+            for(Map.Entry<String, List<String>> entry: inverted.entrySet()){
+                String word = entry.getKey();
+                List<String> urls = entry.getValue();
+
+                String[] row = new String[urls.size() + 1];
+                row[0] = word;
+                for (int i = 0; i < urls.size(); i++) {
+                    row[i + 1] = urls.get(i);
+                }
+
+                lines.add(row);
+            }
             //TODO: define lines to contain the lines that should be printed to inverted_index.csv
             CSVWriter writer = new CSVWriter(f,',', CSVWriter.NO_QUOTE_CHARACTER,' ',"\r\n");
             for (String[] line : lines) {
