@@ -21,9 +21,12 @@ public class IndexInverter {
             Set<String[]> lines = new HashSet<>();
             FileWriter f = new FileWriter(invertedIndexFileName);
             Map<String,List<String>> inverted = new HashMap<>();
+
+            // extract words and url from each line
             for(String[] row : csvLines){
                 String url = row[0].trim();
                 List<String> words = Arrays.asList(row).subList(1, 4);
+                // check if word already in inverted map, if not add it. Add url to the map
                 for(String word: words){
                     if(!inverted.containsKey(word)){
                         inverted.put(word, new ArrayList<>());
@@ -31,6 +34,7 @@ public class IndexInverter {
                     inverted.get(word).add(url);
                 }
             }
+            // build line for inverted.csv and add to lines
             for(Map.Entry<String, List<String>> entry: inverted.entrySet()){
                 String word = entry.getKey();
                 List<String> urls = entry.getValue();

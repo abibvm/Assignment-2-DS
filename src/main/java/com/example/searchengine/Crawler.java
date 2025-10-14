@@ -41,16 +41,52 @@ public abstract class Crawler {
      * @param urlString
      * @return A list containing two sublists: the first one is the list of keywords present the Web page and the second one is a list of hyperlinks present in the Web page.
      */
-    public  List<List<String>> getInfo(String urlString){
+    public List<List<String>> getInfo(String urlString){
+
         List<String> keywords = new ArrayList<>();
         List<String> hyperlinks = new ArrayList<>();
         List<List<String>> returnList = new ArrayList<>();
-        String html = "";//TODO: read HTML page
+        String html = "";
+
+        // http client, request html body of url
         try {
-            Document d; //TODO: get from HTML page
-            Elements elements; //TODO: initialize elements based on the webpage at the given url.
-            //TODO : Use elements to put the keywords in the webpage in the list keywords.
-            //TODO : Use elements to the hyperlinks to other pages in the environment in the list hyperlinks.
+            OkHttpClient client = new OkHttpClient.Builder()
+                    .callTimeout(Duration.ofSeconds(15))
+                    .build();
+
+            Request request = new Request.Builder()
+                    .url(urlString)
+                    .get()
+                    .build();
+
+            try (Response response = client.newCall(request).execute()) {
+                if (response.isSuccessful()) {
+                    html = response.body().string();
+                }
+            }
+
+            // parse html body into document
+            Document d = Jsoup.parse(html, urlString);
+
+            // extract all the text of the html body (document)
+            Elements elements = d.select("p");
+            for (Element el : elements) {
+                if (keywords.size() == 3) break;
+                String term = el.text().trim().toLowerCase();
+                if (!term.isEmpty()) keywords.add(term);
+            }
+
+
+
+            // extract all the links of the html body (document)
+            Elements links = d.select("a[href]");
+            for (Element a : links) {
+                String href = a.attr("abs:href");
+                if (href != null) {
+                    hyperlinks.add(href);
+                }
+            }
+
         } catch (Exception e){
             logger.error(e.getMessage());
         }
@@ -58,4 +94,5 @@ public abstract class Crawler {
         returnList.add(hyperlinks);
         return returnList;
     }
+
 }
