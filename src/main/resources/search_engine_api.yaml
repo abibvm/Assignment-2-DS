@@ -21,6 +21,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UrlArray'
+        '204':
+          description: No results found for the keyword
 
   /lucky:
     get:
@@ -44,10 +46,148 @@ paths:
         '404':
           description: No appropriate page has been found
 
+  # -------------------
+  # Administration API
+  # -------------------
+
+  /admin/crawl:
+    post:
+      security: [ { BearerAuth: [] } ]
+      summary: Launch a new crawling operation
+      description: Starts a crawl from the given seed URL.
+      parameters:
+        - in: query
+          name: seedUrl
+          required: true
+          description: Seed URL to start crawling from
+          schema:
+            type: string
+            format: uri
+      responses:
+        '202':
+          description: Crawl accepted and started
+        '400':
+          description: Invalid or missing seedUrl
+
+  /admin/crawl/status:
+    get:
+      security: [ { BearerAuth: [] } ]
+      summary: Get crawler status
+      description: Indicates whether the crawler is running and when it last started.
+      responses:
+        '200':
+          description: Crawler status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrawlerStatus'
+
+  /admin/reindex:
+    post:
+      security: [ { BearerAuth: [] } ]
+      summary: Regenerate the inverted index
+      responses:
+        '200':
+          description: Inverted index regenerated
+        '409':
+          description: Reindexing is already in progress
+
+  /admin/index/status:
+    get:
+      security: [ { BearerAuth: [] } ]
+      summary: Get index status
+      description: Indicates whether the inverted index needs to be rebuilt and when it was last built.
+      responses:
+        '200':
+          description: Index status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndexStatus'
+
+  /admin/index/{url}:
+    delete:
+      security: [ { BearerAuth: [] } ]
+      summary: Delete a URL from the index
+      parameters:
+        - in: path
+          name: url
+          required: true
+          description: Absolute URL to delete from the index
+          schema:
+            type: string
+            format: uri
+      responses:
+        '204':
+          description: URL deleted (idempotent)
+        '404':
+          description: URL not found in the index
+
+  /admin/index/{url}/keywords:
+    put:
+      security: [ { BearerAuth: [] } ]
+      summary: Replace or add the keywords for a URL
+      parameters:
+        - in: path
+          name: url
+          required: true
+          description: Absolute URL to update
+          schema:
+            type: string
+            format: uri
+      requestBody:
+        required: true
+        description: Complete new list of keywords associated with the URL
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeywordArray'
+      responses:
+        '200':
+          description: Keywords updated for an existing URL
+        '201':
+          description: Keywords created for a new URL
+        '400':
+          description: Invalid request body (e.g., not an array of strings)
+
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     UrlArray:
       type: array
       items:
         type: string
         format: uri
+
+    KeywordArray:
+      type: array
+      items:
+        type: string
+
+    CrawlerStatus:
+      type: object
+      properties:
+        state:
+          type: string
+          description: Current crawler state
+          enum: [idle, running, error]
+        lastStartedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    IndexStatus:
+      type: object
+      properties:
+        needsRebuild:
+          type: boolean
+          description: Whether the inverted index is stale and should be regenerated
+        lastBuiltAt:
+          type: string
+          format: date-time
+          nullable: true

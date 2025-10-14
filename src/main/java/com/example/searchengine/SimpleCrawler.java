@@ -1,15 +1,9 @@
 package com.example.searchengine;
 
 import com.opencsv.CSVWriter;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
-import org.jsoup.select.Elements;
+
 
 import java.io.*;
 import java.util.*;
@@ -24,8 +18,9 @@ public class SimpleCrawler extends Crawler {
     }
 
     public void crawl(String startUrl){
+
         try {
-            long startTime = System.currentTimeMillis();
+            long start = System.currentTimeMillis();
             Set<String[]> lines = explore(startUrl, new HashSet<>(), new HashSet<>());
             FileWriter fileWriter = new FileWriter(indexFileName);
             CSVWriter writer = new CSVWriter(fileWriter,',', CSVWriter.NO_QUOTE_CHARACTER,' ',"\r\n");
@@ -34,7 +29,10 @@ public class SimpleCrawler extends Crawler {
             }
             fileWriter.flush();
             fileWriter.close();
-            long duration = 0; //TODO: Update value
+
+            long time = System.currentTimeMillis()-start;
+
+            long duration = time; //TODO: Update value
             logger.info("duration simple crawler: {}", duration);
         } catch (Exception e){
             logger.error(e.getMessage());
@@ -50,49 +48,38 @@ public class SimpleCrawler extends Crawler {
      * @return the set of lines to print on the index file o
      */
     public Set<String[]> explore(String startUrl, Set<String[]> lines, Set<String> visited){
-        //TODO: complete the exploration program. Note: This function is recursive. It updates the set of lines. The visited set should also be updated. It uses the getInfo method of the Crawler class.
+
+        // check if url has been visited, add to visited if not.
         if (visited.contains(startUrl)) {
             return lines;
         }
         visited.add(startUrl);
-        OkHttpClient client = new OkHttpClient();
-        Request request = new Request.Builder().url(startUrl).build();
 
-        try(Response response = client.newCall(request).execute()){
+        try {
+            // getInfo request, extract links and word on page
+            List<List<String>> info = getInfo(startUrl);
+            List<String> keywords = info.get(0);
+            List<String> hyperlinks = info.get(1);
 
-            String html = response.body().string();
-            Document doc = Jsoup.parse(html,startUrl);
-            String content = doc.select("p").text();
-            String[] words = content.trim().split("\\s+");
+            // make one row/line out of the links and words for the index.csv
             String[] row = new String[4];
-            row[0]=startUrl.substring(startUrl.lastIndexOf("/"));
-            row[1] = words[0] ;
-            row[2] =  words[1] ;
-            row[3] =  words[2];
+            row[0] = startUrl.substring(startUrl.lastIndexOf("/")); // or just startUrl if full URL needed
+            for (int i = 0; i < 3; i++) {
+                row[i + 1] = (keywords.size() > i) ? keywords.get(i) : "";
+            }
             lines.add(row);
 
-
-            Elements nextLinks = doc.select("a[href]");
-
-            for (Element link : nextLinks){
-                String nextUrl = link.absUrl("href");
+            // Recursively follow hyperlinks
+            for (String nextUrl : hyperlinks) {
                 if (!visited.contains(nextUrl)) {
                     explore(nextUrl, lines, visited);
                 }
             }
-
-
-        }catch(IOException e){
+        } catch (Exception e) {
             e.printStackTrace();
-
         }
 
-
-
         return lines;
-
-
-
     }
 
 }

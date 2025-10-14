@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -50,6 +52,24 @@ public class SearchEngine {
 			crawler.crawl(startUrl);
 			indexInverter.invertIndex(indexFileName, invertedIndexFileName);
 		}
+	}
+	@GetMapping("/search")
+	public ResponseEntity<List<String>> search(@RequestParam("q") String q) {
+		List<String> urls = searcher.search(q, invertedIndexFileName);
+		return (urls == null || urls.isEmpty())
+				? ResponseEntity.noContent().build()
+				: ResponseEntity.ok(urls);
+	}
+
+	@GetMapping("/lucky")
+	public ResponseEntity<Void> lucky(@RequestParam("q") String q) {
+		List<String> urls = searcher.search(q, invertedIndexFileName);
+		if (urls != null && !urls.isEmpty()) {
+			return ResponseEntity.status(HttpStatus.FOUND)
+					.header("Location", urls.get(0))
+					.build();
+		}
+		return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
 	}
 
 }
